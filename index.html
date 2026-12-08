@@ -134,6 +134,19 @@
     }
   </style>
 
+  <script>
+    // 加载看门狗：如果主模块 30 秒内没跑起来（比如某个文件没加载上），
+    // 把转圈换成一句人话，而不是一直转下去
+    window.__treeStarted = false;
+    function __treeLoadFailed() {
+      if (window.__treeStarted) return;
+      var l = document.querySelector('.loader-text');
+      if (l) l.textContent = '加载失败：请刷新，或用 Chrome / Safari 打开';
+    }
+    window.addEventListener('error', __treeLoadFailed);
+    setTimeout(__treeLoadFailed, 30000);
+  </script>
+
   <script type="importmap">
     {
       "imports": {
@@ -412,6 +425,7 @@
     }
 
     async function init() {
+      window.__treeStarted = true;
       applyThemeAndGreeting();
       initThree();
       setupEnvironment();
