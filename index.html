@@ -15,8 +15,13 @@
       z-index: 10; pointer-events: none;
       display: flex; flex-direction: column;
       align-items: center;
+      justify-content: space-between;
       padding-top: 40px;
+      padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
       box-sizing: border-box;
+    }
+    .top-block {
+      display: flex; flex-direction: column; align-items: center;
     }
     .ui-hidden { opacity: 0; pointer-events: none !important; }
 
@@ -55,20 +60,24 @@
     .greet-from { font-size: 13px; letter-spacing: 4px; color: rgba(var(--accent-rgb), 0.7); margin-top: 6px; }
 
     .upload-wrapper {
-      margin-top: 20px;
+      margin-top: 0;
       pointer-events: auto;
       text-align: center;
       transition: opacity 0.5s ease;
+      width: 100%;
+      display: flex; flex-direction: column; align-items: center;
     }
     .upload-btn {
-      background: rgba(20, 20, 20, 0.6);
-      border: 1px solid rgba(var(--accent-rgb), 0.4);
-      color: var(--accent);
-      padding: 10px 25px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1.5px solid var(--accent);
+      color: #fff;
+      padding: 12px 24px;
+      min-height: 44px;
+      border-radius: 999px;
       cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 3px;
-      font-size: 10px;
+      font-size: 13px;
       transition: all 0.4s;
       display: inline-block;
       backdrop-filter: blur(5px);
@@ -78,16 +87,20 @@
       color: #000;
       box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.5);
     }
+    .ctrl-row {
+      display: flex; justify-content: center; gap: 8px;
+      margin-top: 10px; flex-wrap: wrap; padding: 0 12px;
+    }
     .ctrl-btn {
-      background: rgba(20, 20, 20, 0.6);
-      border: 1px solid rgba(var(--accent-rgb), 0.4);
-      color: var(--accent);
-      padding: 10px 16px;
-      margin-left: 6px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1.5px solid var(--accent);
+      color: #fff;
+      padding: 12px 20px;
+      min-height: 44px;
+      border-radius: 999px;
       cursor: pointer;
-      text-transform: uppercase;
       letter-spacing: 2px;
-      font-size: 10px;
+      font-size: 14px;
       transition: all 0.4s;
       display: inline-block;
       backdrop-filter: blur(5px);
@@ -98,29 +111,73 @@
       color: #000;
       box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.5);
     }
+    .ctrl-btn.active {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.5);
+    }
     .hint-text {
-      color: rgba(var(--accent-rgb), 0.5);
-      font-size: 9px;
-      margin-top: 8px;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 12px;
+      margin-top: 10px;
       letter-spacing: 1px;
-      text-transform: uppercase;
-      line-height: 1.6;
+      line-height: 1.7;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 6px 12px;
+      border-radius: 10px;
     }
     #status {
-      color: rgba(var(--accent-rgb), 0.65);
-      font-size: 9px;
-      margin-top: 6px;
+      color: #fff;
+      font-size: 12px;
+      margin-top: 8px;
       letter-spacing: 1px;
       line-height: 1.6;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 6px 12px;
+      border-radius: 10px;
     }
     #file-input { display: none; }
 
     #webcam-wrapper {
-      position: absolute; bottom: 40px; right: 40px;
-      width: 120px; height: 90px;
-      border: 1px solid rgba(255,255,255,0.1);
-      overflow: hidden; opacity: 0;
+      position: absolute; top: 12px; right: 12px;
+      width: 112px; height: 84px;
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 10px;
+      overflow: hidden; opacity: 1;
       pointer-events: none;
+      background: #000;
+      z-index: 11;
+    }
+    #webcam-preview {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      display: block; object-fit: cover;
+    }
+    #webcam {
+      position: absolute; left: 0; top: 0;
+      width: 100%; height: 100%;
+      opacity: 0; pointer-events: none;
+    }
+    #hand-badge {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; gap: 5px;
+      padding: 3px 6px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff; font-size: 10px; letter-spacing: 1px;
+      font-family: 'Times New Roman', serif;
+    }
+    #hand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #888; flex: none;
+    }
+    #hand-dot.on {
+      background: #3ddc5f;
+      box-shadow: 0 0 6px #3ddc5f;
+    }
+    @media (max-width: 600px) {
+      #webcam-wrapper { width: 84px; height: 63px; top: 8px; right: 8px; }
+      h1 { font-size: 38px; letter-spacing: 4px; }
+      .greet-to { font-size: 18px; letter-spacing: 5px; }
     }
   </style>
 
@@ -167,28 +224,32 @@
   <div id="canvas-container"></div>
 
   <div id="ui-layer">
-    <h1>Merry Christmas</h1>
-    <div id="greet"></div>
+    <div class="top-block">
+      <h1>Merry Christmas</h1>
+      <div id="greet"></div>
+    </div>
     <div class="upload-wrapper">
       <label class="upload-btn">
         Add Memories
         <input type="file" id="file-input" multiple accept="image/*" />
       </label>
-      <button class="ctrl-btn" id="btn-tree" type="button">聚合</button>
-      <button class="ctrl-btn" id="btn-scatter" type="button">散开</button>
-      <button class="ctrl-btn" id="btn-photo" type="button">看照片</button>
+      <div class="ctrl-row">
+        <button class="ctrl-btn active" id="btn-tree" type="button">聚合</button>
+        <button class="ctrl-btn" id="btn-scatter" type="button">散开</button>
+        <button class="ctrl-btn" id="btn-photo" type="button">看照片</button>
+      </div>
       <div class="hint-text">
-        Press 'H' to Hide Controls<br/>
         手势：张开散开 · 握拳聚合 · 捏合看照片<br/>
-        鼠标：拖拽旋转 · 点击照片放大
+        鼠标：拖拽旋转 · 点击照片放大 · 按 H 隐藏按钮
       </div>
       <div id="status">正在加载…</div>
     </div>
   </div>
 
   <div id="webcam-wrapper">
-    <video id="webcam" autoplay playsinline style="display:none;"></video>
+    <video id="webcam" autoplay playsinline muted></video>
     <canvas id="webcam-preview"></canvas>
+    <div id="hand-badge"><span id="hand-dot"></span><span id="hand-label">摄像头未开</span></div>
   </div>
 
   <script type="module">
@@ -363,6 +424,8 @@
     let instancedGroups = [];
     let photoMeshGroup = new THREE.Group();
     let handLandmarker, video, webcamCanvas, webcamCtx;
+    let modelReady = false;
+    let cameraState = 'pending'; // pending | granted | denied | unavailable
     let caneTexture;
 
     // 复用的临时对象：避免每帧 new 出大量对象造成卡顿
@@ -381,6 +444,17 @@
       if (el) el.textContent = '模式：' + (MODE_LABEL[STATE.mode] || STATE.mode) + ' · ' + STATE.gestureNote;
     }
 
+    function setHandLabel(text) {
+      const el = document.getElementById('hand-label');
+      if (el) el.textContent = text;
+    }
+
+    function setHandDetected(on) {
+      const dot = document.getElementById('hand-dot');
+      if (dot) dot.classList.toggle('on', on);
+      setHandLabel(on ? '已检测到手' : (modelReady ? '未检测到手' : '手势模型加载中…'));
+    }
+
     function setMode(mode, focusTarget) {
       STATE.mode = mode;
       STATE.modeCandidate = null;
@@ -390,6 +464,10 @@
       } else {
         STATE.focusTarget = null;
       }
+      // 高亮当前模式的按钮
+      document.getElementById('btn-tree')?.classList.toggle('active', mode === 'TREE');
+      document.getElementById('btn-scatter')?.classList.toggle('active', mode === 'SCATTER');
+      document.getElementById('btn-photo')?.classList.toggle('active', mode === 'FOCUS');
       setStatus();
     }
 
@@ -455,14 +533,16 @@
 
       initMediaPipe().catch((err) => {
         console.warn('MediaPipe init failed, continue without gestures:', err);
-        STATE.gestureNote = '手势不可用 · 可用鼠标操作';
+        STATE.gestureNote = cameraState === 'granted'
+          ? '手势模型加载失败 · 可用鼠标操作'
+          : '手势不可用 · 可用鼠标操作';
         setStatus();
       });
 
-      // 8 秒还没拿到摄像头，就提示可以先用鼠标（授权后状态会自动更新）
+      // 8 秒后还没拿到摄像头授权，提示可以先用鼠标（授权后状态会自动更新）
       setTimeout(() => {
-        if (STATE.gestureNote === '手势检测启动中…') {
-          STATE.gestureNote = '未检测到摄像头授权 · 可先用鼠标操作';
+        if (cameraState === 'pending') {
+          STATE.gestureNote = '等待摄像头授权 · 可先用鼠标操作';
           setStatus();
         }
       }, 8000);
@@ -850,62 +930,102 @@
     }
 
     // --- MEDIAPIPE ---
+    // 顺序很关键：先要摄像头（弹窗立刻出现），模型在后台慢慢加载。
+    // 以前是先下载 22MB 模型再要摄像头，手机上要等十几秒，8 秒定时器
+    // 还会先误报“未检测到摄像头授权”。
     async function initMediaPipe() {
       video = document.getElementById('webcam');
       webcamCanvas = document.getElementById('webcam-preview');
       webcamCtx = webcamCanvas.getContext('2d');
       webcamCanvas.width = 160; webcamCanvas.height = 120;
 
-      // 全部资源都在本地 vendor/ 里，不用联网、不用 VPN
-      const vision = await FilesetResolver.forVisionTasks(
-        "./vendor/tasks-vision/wasm"
-      );
-
-      // 先试 GPU，不行就退回 CPU：没独显的电脑也能用
-      let lastErr = null;
-      for (const delegate of ["GPU", "CPU"]) {
-        try {
-          handLandmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: `./vendor/hand_landmarker.task`,
-              delegate: delegate
-            },
-            runningMode: "VIDEO",
-            numHands: 1
-          });
-          break;
-        } catch (err) {
-          lastErr = err;
-          handLandmarker = null;
-        }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        cameraState = 'unavailable';
+        STATE.gestureNote = '无摄像头 · 可用鼠标操作';
+        setHandLabel('无摄像头');
+        setStatus();
+        return;
       }
-      if (!handLandmarker) throw lastErr || new Error('HandLandmarker create failed');
 
-      if (navigator.mediaDevices?.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({
+      // ① 先开摄像头：弹窗马上出现，不等模型下载
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
           audio: false
         });
-        video.srcObject = stream;
-        video.addEventListener("loadeddata", predictWebcam);
-        STATE.gestureNote = '手势已就绪（摄像头开着）';
+      } catch (err) {
+        cameraState = 'denied';
+        console.warn('getUserMedia failed:', err);
+        STATE.gestureNote = '摄像头被拒绝 · 可用鼠标操作';
+        setHandLabel('摄像头被拒绝');
         setStatus();
-      } else {
-        STATE.gestureNote = '无摄像头 · 可用鼠标操作';
+        return;
+      }
+      cameraState = 'granted';
+      video.srcObject = stream;
+      // display:none 的 video 在手机 Chrome 上经常不播放、currentTime 不走，
+      // 检测循环就永远跑不起来：必须显式 play()，且 video 不能是 display:none
+      //（现在是 opacity:0，仍在渲染，所以会正常播放）。
+      try { await video.play(); } catch (err) { console.warn('video.play failed:', err); }
+      setHandLabel('摄像头已开');
+      STATE.gestureNote = '手势模型加载中…';
+      setStatus();
+      // 检测循环立刻启动；模型还没好之前它只画预览，等模型就绪才做检测
+      requestAnimationFrame(predictWebcam);
+
+      // ② 模型在后台加载（约 22MB）：树和按钮已经能用了，不用等它
+      try {
+        // 全部资源都在本地 vendor/ 里，不用联网、不用 VPN
+        const vision = await FilesetResolver.forVisionTasks(
+          "./vendor/tasks-vision/wasm"
+        );
+
+        // 先试 GPU，不行就退回 CPU：没独显的电脑也能用
+        let lastErr = null;
+        for (const delegate of ["GPU", "CPU"]) {
+          try {
+            handLandmarker = await HandLandmarker.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath: `./vendor/hand_landmarker.task`,
+                delegate: delegate
+              },
+              runningMode: "VIDEO",
+              numHands: 1
+            });
+            break;
+          } catch (err) {
+            lastErr = err;
+            handLandmarker = null;
+          }
+        }
+        if (!handLandmarker) throw lastErr || new Error('HandLandmarker create failed');
+        modelReady = true;
+        STATE.gestureNote = '手势已就绪 · 张开散开 · 握拳聚合';
+        setStatus();
+      } catch (err) {
+        console.warn('HandLandmarker load failed:', err);
+        STATE.gestureNote = '手势模型加载失败 · 可用鼠标操作';
         setStatus();
       }
     }
 
-    let lastVideoTime = -1;
-    async function predictWebcam() {
-      if (video.currentTime !== lastVideoTime) {
-        lastVideoTime = video.currentTime;
-        if (handLandmarker) {
-          const result = handLandmarker.detectForVideo(video, performance.now());
-          processGestures(result);
-        }
-      }
+    let lastDetectMs = 0;
+    function predictWebcam() {
       requestAnimationFrame(predictWebcam);
+      if (!video || video.readyState < 2) return;
+      // 预览：把视频帧画到右上角的小窗口里，让用户确认摄像头真在工作
+      try {
+        if (webcamCtx) webcamCtx.drawImage(video, 0, 0, webcamCanvas.width, webcamCanvas.height);
+      } catch (err) { /* 视频还没出帧时 drawImage 会抛错，忽略 */ }
+      if (!modelReady || !handLandmarker) return;
+      // 按时间节流（约 30fps），不要只看 currentTime：隐藏或后台的 video
+      // 在手机上 currentTime 可能不走，用时间节流就不会卡住
+      const now = performance.now();
+      if (now - lastDetectMs < 33) return;
+      lastDetectMs = now;
+      const result = handLandmarker.detectForVideo(video, now);
+      processGestures(result);
     }
 
     // 根据手势算出“想要”的模式；返回 null 表示保持当前模式
@@ -939,6 +1059,7 @@
     function processGestures(result) {
       if (result.landmarks && result.landmarks.length > 0) {
         STATE.hand.detected = true;
+        setHandDetected(true);
         const lm = result.landmarks[0];
         STATE.hand.x = (lm[9].x - 0.5) * 2;
         STATE.hand.y = (lm[9].y - 0.5) * 2;
@@ -968,6 +1089,7 @@
         }
       } else {
         STATE.hand.detected = false;
+        setHandDetected(false);
       }
     }
 
