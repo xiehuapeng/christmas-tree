@@ -209,7 +209,7 @@
       "imports": {
         "three": "./vendor/three.module.js",
         "three/addons/": "./vendor/addons/",
-        "@mediapipe/tasks-vision": "./vendor/tasks-vision/vision_bundle.mjs"
+        "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs"
       }
     }
   </script>
@@ -974,11 +974,12 @@
       // 检测循环立刻启动；模型还没好之前它只画预览，等模型就绪才做检测
       requestAnimationFrame(predictWebcam);
 
-      // ② 模型在后台加载（约 22MB）：树和按钮已经能用了，不用等它
+      // ② 模型在后台加载（约 22MB：7.5MB 模型 + 14.7MB 运行库）：树和按钮已经能用了，不用等它
       try {
-        // 全部资源都在本地 vendor/ 里，不用联网、不用 VPN
+        // 手势识别走 jsDelivr（国内有节点，比 GitHub Pages 快）：运行库走 npm 镜像，
+        // 模型文件走 GitHub 镜像；Three.js 和照片仍在本地 vendor/，树不依赖外网
         const vision = await FilesetResolver.forVisionTasks(
-          "./vendor/tasks-vision/wasm"
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm"
         );
 
         // 先试 GPU，不行就退回 CPU：没独显的电脑也能用
@@ -987,7 +988,7 @@
           try {
             handLandmarker = await HandLandmarker.createFromOptions(vision, {
               baseOptions: {
-                modelAssetPath: `./vendor/hand_landmarker.task`,
+                modelAssetPath: `https://cdn.jsdelivr.net/gh/xiehuapeng/christmas-tree@master/vendor/hand_landmarker.task`,
                 delegate: delegate
               },
               runningMode: "VIDEO",
