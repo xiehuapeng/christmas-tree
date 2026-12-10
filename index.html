@@ -987,9 +987,12 @@
         );
         visionFileset = vision;
 
+        // ?delegate=cpu 可强制只用 CPU：部分手机的 GPU 推理会静默失败（不报错也不出结果）
+        const forcedDelegate = PARAM('delegate').toLowerCase();
+        const delegates = forcedDelegate === 'cpu' ? ['CPU'] : forcedDelegate === 'gpu' ? ['GPU'] : ['GPU', 'CPU'];
         // 先试 GPU，不行就退回 CPU：没独显的电脑也能用
         let lastErr = null;
-        for (const delegate of ["GPU", "CPU"]) {
+        for (const delegate of delegates) {
           try {
             handLandmarker = await HandLandmarker.createFromOptions(vision, {
               baseOptions: {
@@ -1008,7 +1011,7 @@
         }
         if (!handLandmarker) throw lastErr || new Error('HandLandmarker create failed');
         modelReady = true;
-        STATE.gestureNote = '手势已就绪 · 张开散开 · 握拳聚合';
+        STATE.gestureNote = '手势已就绪';
         setStatus();
       } catch (err) {
         console.warn('HandLandmarker load failed:', err);
@@ -1053,7 +1056,7 @@
         STATE.delegate = 'CPU';
         modelReady = true;
         lastDetectErr = '';
-        STATE.gestureNote = '手势已就绪(CPU) · 张开散开 · 握拳聚合';
+        STATE.gestureNote = '手势已就绪(CPU)';
         setStatus();
       } catch (err) {
         lastDetectErr = 'CPU切换失败：' + String(err && err.message ? err.message : err).slice(0, 60);
