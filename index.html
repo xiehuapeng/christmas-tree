@@ -170,6 +170,12 @@
       background: #3ddc5f;
       box-shadow: 0 0 6px #3ddc5f;
     }
+    #diag {
+      position: absolute; left: 12px; top: 12px;
+      max-width: 62vw; font-size: 10px; line-height: 1.6;
+      color: rgba(255, 255, 255, 0.55); text-align: left;
+      pointer-events: none; z-index: 11; white-space: normal;
+    }
     @media (max-width: 600px) {
       #webcam-wrapper { width: 84px; height: 63px; top: 8px; right: 8px; }
       h1 { font-size: 32px; letter-spacing: 3px; }
@@ -245,6 +251,7 @@
     <canvas id="webcam-preview"></canvas>
     <div id="hand-badge"><span id="hand-dot"></span><span id="hand-label">摄像头未开</span></div>
   </div>
+  <div id="diag"></div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -407,7 +414,8 @@
       rotation: { x: 0, y: 0 },
       modeCandidate: null,
       candidateFrames: 0,
-      gestureNote: '手势检测启动中…'
+      gestureNote: '手势检测启动中…',
+      delegate: ''
     };
 
     let scene, camera, renderer, composer, bloomPass;
@@ -418,6 +426,8 @@
     let instancedGroups = [];
     let photoMeshGroup = new THREE.Group();
     let handLandmarker, video, webcamCanvas, webcamCtx;
+    const pageStartMs = performance.now();
+    let visionFileset = null;
     let modelReady = false;
     let cameraState = 'pending'; // pending | granted | denied | unavailable
     let caneTexture;
@@ -975,6 +985,7 @@
         const vision = await FilesetResolver.forVisionTasks(
           "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm"
         );
+        visionFileset = vision;
 
         // 先试 GPU，不行就退回 CPU：没独显的电脑也能用
         let lastErr = null;
@@ -988,6 +999,7 @@
               runningMode: "VIDEO",
               numHands: 1
             });
+            STATE.delegate = delegate;
             break;
           } catch (err) {
             lastErr = err;
@@ -1006,20 +1018,79 @@
     }
 
     let lastDetectMs = 0;
+    let detectCalls = 0, detectErrors = 0, lastHands = -1, lastDetectErr = '';
+    let lastHandSeenMs = 0, cpuFallbackTried = false, lastDiagMs = 0;
+
+    // 左上角诊断行：模型/视频/检测次数/报错，帮定位手机上手势失灵的原因
+    function updateDiag(now) {
+      const el = document.getElementById('diag');
+      if (!el) return;
+      const vw = video ? (video.videoWidth || 0) : 0;
+      const vh = video ? (video.videoHeight || 0) : 0;
+      let line = '诊断：模型' + (modelReady ? ('已就绪(' + (STATE.delegate || '?') + ')') : '加载中…')
+        + ' · 视频' + vw + 'x' + vh
+        + ' · 检测' + detectCalls + '次'
+        + ' · 上次' + (lastHands < 0 ? '—' : lastHands + '只手');
+      if (lastDetectErr) line += ' · 报错：' + lastDetectErr;
+      if (modelReady && cameraState === 'granted' && lastHandSeenMs === 0 && now - pageStartMs > 10000) {
+        line += ' ｜ 提示：把手掌举到前置摄像头前，小窗口里看到手才算';
+      }
+      el.textContent = line;
+    }
+
+    // GPU 推理在部分手机上会静默失败：检测连续报错就自动改走 CPU 再试
+    async function switchToCpuDelegate() {
+      try {
+        const lm = await HandLandmarker.createFromOptions(visionFileset, {
+          baseOptions: {
+            modelAssetPath: `https://cdn.jsdelivr.net/gh/xiehuapeng/christmas-tree@master/vendor/hand_landmarker.task`,
+            delegate: 'CPU'
+          },
+          runningMode: 'VIDEO',
+          numHands: 1
+        });
+        handLandmarker = lm;
+        STATE.delegate = 'CPU';
+        modelReady = true;
+        lastDetectErr = '';
+        STATE.gestureNote = '手势已就绪(CPU) · 张开散开 · 握拳聚合';
+        setStatus();
+      } catch (err) {
+        lastDetectErr = 'CPU切换失败：' + String(err && err.message ? err.message : err).slice(0, 60);
+      }
+    }
+
     function predictWebcam() {
       requestAnimationFrame(predictWebcam);
       if (!video || video.readyState < 2) return;
+      const now = performance.now();
       // 预览：把视频帧画到右上角的小窗口里，让用户确认摄像头真在工作
       try {
         if (webcamCtx) webcamCtx.drawImage(video, 0, 0, webcamCanvas.width, webcamCanvas.height);
       } catch (err) { /* 视频还没出帧时 drawImage 会抛错，忽略 */ }
+      if (now - lastDiagMs > 1000) { lastDiagMs = now; updateDiag(now); }
       if (!modelReady || !handLandmarker) return;
       // 按时间节流（约 30fps），不要只看 currentTime：隐藏或后台的 video
       // 在手机上 currentTime 可能不走，用时间节流就不会卡住
-      const now = performance.now();
       if (now - lastDetectMs < 33) return;
       lastDetectMs = now;
-      const result = handLandmarker.detectForVideo(video, now);
+      let result = null;
+      try {
+        // detectForVideo 的时间戳单位是微秒（文档要求），performance.now() 是毫秒
+        result = handLandmarker.detectForVideo(video, now * 1000);
+        detectCalls++;
+        detectErrors = 0;
+        lastHands = result.landmarks ? result.landmarks.length : 0;
+        if (lastHands > 0) lastHandSeenMs = now;
+      } catch (err) {
+        detectErrors++;
+        lastDetectErr = String(err && err.message ? err.message : err).slice(0, 80);
+        if (detectErrors >= 5 && !cpuFallbackTried && STATE.delegate !== 'CPU' && visionFileset) {
+          cpuFallbackTried = true;
+          switchToCpuDelegate();
+        }
+        return;
+      }
       processGestures(result);
     }
 
