@@ -416,6 +416,9 @@
       rotation: { x: 0, y: 0 },
       modeCandidate: null,
       candidateFrames: 0,
+      focusDim: 0,
+      focusCandidate: null,
+      focusCandidateFrames: 0,
       gestureNote: '手势检测启动中…',
       delegate: ''
     };
@@ -448,7 +451,14 @@
 
     function setStatus() {
       const el = document.getElementById('status');
-      if (el) el.textContent = '模式：' + (MODE_LABEL[STATE.mode] || STATE.mode) + ' · ' + STATE.gestureNote;
+      if (!el) return;
+      let label = MODE_LABEL[STATE.mode] || STATE.mode;
+      // 看照片时显示第几张，方便换照片
+      if (STATE.mode === 'FOCUS' && STATE.focusTarget && photoParticles.length) {
+        const idx = photoParticles.findIndex(p => p.mesh === STATE.focusTarget);
+        if (idx >= 0) label = '看照片 ' + (idx + 1) + '/' + photoParticles.length;
+      }
+      el.textContent = '模式：' + label + ' · ' + STATE.gestureNote;
     }
 
     function setHandLabel(text) {
@@ -466,8 +476,14 @@
       STATE.mode = mode;
       STATE.modeCandidate = null;
       STATE.candidateFrames = 0;
+      STATE.focusCandidate = null;
+      STATE.focusCandidateFrames = 0;
       if (mode === 'FOCUS') {
         STATE.focusTarget = focusTarget || null;
+        if (focusTarget) {
+          const idx = photoParticles.findIndex(p => p.mesh === focusTarget);
+          if (idx >= 0) STATE.focusIndex = idx;
+        }
       } else {
         STATE.focusTarget = null;
       }
@@ -728,6 +744,8 @@
         } else if (mode === 'FOCUS') {
           s = isFocusTarget ? 4.5 : (this.baseScale * 0.8);
         }
+        // 看照片时把其它粒子缩到很小，背景光就不会糊住照片
+        if (mode === 'FOCUS' && !isFocusTarget) s *= (1 - 0.85 * STATE.focusDim);
 
         if (this.kind === 'inst') {
           this.curScale += (s - this.curScale) * Math.min(1, 4 * dt);
@@ -1153,6 +1171,19 @@
               setMode(desired);
             }
           }
+        } else if (desired === 'FOCUS' && STATE.mode === 'FOCUS') {
+          // 已经在看照片时再捏一次：换成离手最近的另一张（同样等 5 帧确认）
+          const hx = (lm[9].x - 0.5) * 2;
+          const hy = -((lm[9].y - 0.5) * 2);
+          const next = pickNearestPhoto(hx, hy);
+          if (next && next !== STATE.focusTarget) {
+            if (next === STATE.focusCandidate) STATE.focusCandidateFrames++;
+            else { STATE.focusCandidate = next; STATE.focusCandidateFrames = 1; }
+            if (STATE.focusCandidateFrames >= 5) setMode('FOCUS', next);
+          } else {
+            STATE.focusCandidate = null;
+            STATE.focusCandidateFrames = 0;
+          }
         } else {
           STATE.modeCandidate = null;
           STATE.candidateFrames = 0;
@@ -1186,9 +1217,11 @@
     function setupControls() {
       document.getElementById('btn-tree').addEventListener('click', () => setMode('TREE'));
       document.getElementById('btn-scatter').addEventListener('click', () => setMode('SCATTER'));
+      // 点一次换下一张，按顺序轮着看，不再随机跳
       document.getElementById('btn-photo').addEventListener('click', () => {
-        const target = pickRandomPhoto();
-        if (target) setMode('FOCUS', target);
+        if (!photoParticles.length) return;
+        STATE.focusIndex = (STATE.focusIndex + 1) % photoParticles.length;
+        setMode('FOCUS', photoParticles[STATE.focusIndex].mesh);
       });
 
       const el = renderer.domElement;
@@ -1253,6 +1286,11 @@
 
       mainGroup.rotation.y = STATE.rotation.y;
       mainGroup.rotation.x = STATE.rotation.x;
+
+      // 看照片时渐暗背景：辉光减弱、其它粒子缩小，照片才看得清
+      const targetDim = STATE.mode === 'FOCUS' ? 1 : 0;
+      STATE.focusDim += (targetDim - STATE.focusDim) * Math.min(1, 3 * dt);
+      if (bloomPass) bloomPass.strength = 0.45 - 0.37 * STATE.focusDim;
 
       particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
       for (const g of instancedGroups) g.instanceMatrix.needsUpdate = true;
