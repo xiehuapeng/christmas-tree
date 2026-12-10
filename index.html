@@ -140,11 +140,13 @@
       width: 112px; height: 84px;
       border: 1px solid rgba(255,255,255,0.4);
       border-radius: 10px;
-      overflow: hidden; opacity: 1;
+      overflow: hidden; opacity: 0;
       pointer-events: none;
       background: #000;
       z-index: 11;
     }
+    /* 注意：预览窗口只是看不见（opacity:0），不能 display:none——
+       手机 Chrome 上 display:none 的 video 会停播，手势检测就跑不起来了 */
     #webcam-preview {
       position: absolute; inset: 0;
       width: 100%; height: 100%;
@@ -172,8 +174,8 @@
     }
     #diag {
       position: absolute; left: 12px; top: 12px;
-      max-width: 62vw; font-size: 10px; line-height: 1.6;
-      color: rgba(255, 255, 255, 0.55); text-align: left;
+      max-width: 62vw; font-size: 12px; line-height: 1.6;
+      color: rgba(255, 255, 255, 0.75); text-align: left;
       pointer-events: none; z-index: 11; white-space: normal;
     }
     @media (max-width: 600px) {
@@ -429,6 +431,7 @@
     const pageStartMs = performance.now();
     let visionFileset = null;
     let modelReady = false;
+    let modelFailed = false;
     let cameraState = 'pending'; // pending | granted | denied | unavailable
     let caneTexture;
 
@@ -989,8 +992,9 @@
 
         // ?delegate=cpu 可强制只用 CPU：部分手机的 GPU 推理会静默失败（不报错也不出结果）
         const forcedDelegate = PARAM('delegate').toLowerCase();
-        const delegates = forcedDelegate === 'cpu' ? ['CPU'] : forcedDelegate === 'gpu' ? ['GPU'] : ['GPU', 'CPU'];
-        // 先试 GPU，不行就退回 CPU：没独显的电脑也能用
+        // 手机默认先走 CPU：部分手机的 GPU 推理会静默失败（不报错也不出结果），电脑仍先试 GPU
+        const isMobile = (navigator.maxTouchPoints > 0) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+        const delegates = forcedDelegate === 'cpu' ? ['CPU'] : forcedDelegate === 'gpu' ? ['GPU'] : (isMobile ? ['CPU', 'GPU'] : ['GPU', 'CPU']);
         let lastErr = null;
         for (const delegate of delegates) {
           try {
@@ -1015,6 +1019,7 @@
         setStatus();
       } catch (err) {
         console.warn('HandLandmarker load failed:', err);
+        modelFailed = true;
         STATE.gestureNote = '手势模型加载失败 · 可用鼠标操作';
         setStatus();
       }
@@ -1024,20 +1029,16 @@
     let detectCalls = 0, detectErrors = 0, lastHands = -1, lastDetectErr = '';
     let lastHandSeenMs = 0, cpuFallbackTried = false, lastDiagMs = 0;
 
-    // 左上角诊断行：模型/视频/检测次数/报错，帮定位手机上手势失灵的原因
+    // 左上角只说人话：有没有看到手，不提 CPU/GPU 和技术数字
     function updateDiag(now) {
       const el = document.getElementById('diag');
       if (!el) return;
-      const vw = video ? (video.videoWidth || 0) : 0;
-      const vh = video ? (video.videoHeight || 0) : 0;
-      let line = '诊断：模型' + (modelReady ? ('已就绪(' + (STATE.delegate || '?') + ')') : '加载中…')
-        + ' · 视频' + vw + 'x' + vh
-        + ' · 检测' + detectCalls + '次'
-        + ' · 上次' + (lastHands < 0 ? '—' : lastHands + '只手');
-      if (lastDetectErr) line += ' · 报错：' + lastDetectErr;
-      if (modelReady && cameraState === 'granted' && lastHandSeenMs === 0 && now - pageStartMs > 10000) {
-        line += ' ｜ 提示：把手掌举到前置摄像头前，小窗口里看到手才算';
-      }
+      let line;
+      if (lastDetectErr) line = '手势识别出问题了，刷新一下试试';
+      else if (modelFailed) line = '手势识别启动失败，刷新一下试试';
+      else if (!modelReady) line = '手势识别启动中…';
+      else if (lastHands > 0) line = '已检测到手';
+      else line = '还没看到手，把手掌举到前置摄像头前试试';
       el.textContent = line;
     }
 
