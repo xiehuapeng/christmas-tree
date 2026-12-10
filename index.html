@@ -424,6 +424,7 @@
     };
 
     let scene, camera, renderer, composer, bloomPass;
+    let starMesh = null;
     let mainGroup;
     let clock = new THREE.Clock();
     let particleSystem = [];
@@ -838,6 +839,7 @@
       const star = new THREE.Mesh(starGeo, starMat);
       star.position.set(0, CONFIG.particles.treeHeight / 2 + 1.2, 0);
       mainGroup.add(star);
+      starMesh = star;
 
       mainGroup.add(photoMeshGroup);
     }
@@ -1291,6 +1293,11 @@
       const targetDim = STATE.mode === 'FOCUS' ? 1 : 0;
       STATE.focusDim += (targetDim - STATE.focusDim) * Math.min(1, 3 * dt);
       if (bloomPass) bloomPass.strength = 0.45 - 0.37 * STATE.focusDim;
+      // 星星也在看照片时暗下去：它正好在照片上方，它的辉光会糊住照片顶部
+      if (starMesh) {
+        starMesh.scale.setScalar(Math.max(0.05, 1 - 0.85 * STATE.focusDim));
+        starMesh.material.emissiveIntensity = 1.0 - 0.9 * STATE.focusDim;
+      }
 
       particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
       for (const g of instancedGroups) g.instanceMatrix.needsUpdate = true;
