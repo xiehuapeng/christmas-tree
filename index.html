@@ -419,6 +419,8 @@
       focusDim: 0,
       focusCandidate: null,
       focusCandidateFrames: 0,
+      pinchConsumed: false,
+      lastPinchSwitchMs: 0,
       gestureNote: '手势检测启动中…',
       delegate: ''
     };
@@ -1160,20 +1162,35 @@
         else if (avgDist < 0.25) desired = 'TREE';
         else if (avgDist > 0.4) desired = 'SCATTER';
 
+        // 捏合是“按一下”的动作：一次捏合只切换一次，必须松开（拇指食指分开）
+        // 再捏才能再切。否则捏着不动会每 5 帧换一张照片、一直快速轮播。
+        // 松开用 0.08 判断，比捏合的 0.05 宽一点，避免边界抖动反复触发。
+        if (pinchDist >= 0.08) {
+          STATE.pinchConsumed = false;
+          STATE.focusCandidate = null;
+          STATE.focusCandidateFrames = 0;
+        }
+        const nowMs = performance.now();
+        const pinchReady = !STATE.pinchConsumed && (nowMs - STATE.lastPinchSwitchMs >= 600);
+
         // 迟滞：同一个目标模式连续 5 帧才切换，避免边界抖动
         if (desired && desired !== STATE.mode) {
           if (desired === STATE.modeCandidate) STATE.candidateFrames++;
           else { STATE.modeCandidate = desired; STATE.candidateFrames = 1; }
           if (STATE.candidateFrames >= 5) {
             if (desired === 'FOCUS') {
-              const hx = (lm[9].x - 0.5) * 2;
-              const hy = -((lm[9].y - 0.5) * 2);
-              setMode('FOCUS', pickNearestPhoto(hx, hy) || pickRandomPhoto());
+              if (pinchReady) {
+                const hx = (lm[9].x - 0.5) * 2;
+                const hy = -((lm[9].y - 0.5) * 2);
+                setMode('FOCUS', pickNearestPhoto(hx, hy) || pickRandomPhoto());
+                STATE.pinchConsumed = true;
+                STATE.lastPinchSwitchMs = nowMs;
+              }
             } else {
               setMode(desired);
             }
           }
-        } else if (desired === 'FOCUS' && STATE.mode === 'FOCUS') {
+        } else if (desired === 'FOCUS' && STATE.mode === 'FOCUS' && pinchReady) {
           // 已经在看照片时再捏一次：换成离手最近的另一张（同样等 5 帧确认）
           const hx = (lm[9].x - 0.5) * 2;
           const hy = -((lm[9].y - 0.5) * 2);
@@ -1181,7 +1198,11 @@
           if (next && next !== STATE.focusTarget) {
             if (next === STATE.focusCandidate) STATE.focusCandidateFrames++;
             else { STATE.focusCandidate = next; STATE.focusCandidateFrames = 1; }
-            if (STATE.focusCandidateFrames >= 5) setMode('FOCUS', next);
+            if (STATE.focusCandidateFrames >= 5) {
+              setMode('FOCUS', next);
+              STATE.pinchConsumed = true;
+              STATE.lastPinchSwitchMs = nowMs;
+            }
           } else {
             STATE.focusCandidate = null;
             STATE.focusCandidateFrames = 0;
@@ -1193,6 +1214,9 @@
       } else {
         STATE.hand.detected = false;
         setHandDetected(false);
+        STATE.pinchConsumed = false;
+        STATE.focusCandidate = null;
+        STATE.focusCandidateFrames = 0;
       }
     }
 
