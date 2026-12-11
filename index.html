@@ -262,7 +262,8 @@
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
     import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-    import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+    // MediaPipe 不在这里静态 import：它走 jsDelivr，静态 import 会让整个页面等它下载完才开始跑；
+    // 改成在 initMediaPipe 里动态 import，树先出来，手势库在后台加载
 
     // =========================================================
     // ① 仓库内置默认照片（请按你的文件名修改）
@@ -412,7 +413,7 @@
       mode: 'TREE',
       focusIndex: -1,
       focusTarget: null,
-      hand: { detected: false, x: 0, y: 0 },
+      hand: { detected: false, x: 0, y: 0, prevX: null, prevY: null },
       rotation: { x: 0, y: 0 },
       modeCandidate: null,
       candidateFrames: 0,
@@ -436,6 +437,7 @@
     let handLandmarker, video, webcamCanvas, webcamCtx;
     const pageStartMs = performance.now();
     let visionFileset = null;
+    let visionLib = null; // 动态 import 的 MediaPipe 库（initMediaPipe 里加载）
     let modelReady = false;
     let modelFailed = false;
     let cameraState = 'pending'; // pending | granted | denied | unavailable
@@ -1005,6 +1007,9 @@
 
       // ② 模型在后台加载（约 22MB：7.5MB 模型 + 14.7MB 运行库）：树和按钮已经能用了，不用等它
       try {
+        // 动态加载 MediaPipe 库：不阻塞页面首次出现
+        if (!visionLib) visionLib = await import('@mediapipe/tasks-vision');
+        const { FilesetResolver, HandLandmarker } = visionLib;
         // 手势识别走 jsDelivr（国内有节点，比 GitHub Pages 快）：运行库走 npm 镜像，
         // 模型文件走 GitHub 镜像；Three.js 和照片仍在本地 vendor/，树不依赖外网
         const vision = await FilesetResolver.forVisionTasks(
@@ -1067,7 +1072,7 @@
     // GPU 推理在部分手机上会静默失败：检测连续报错就自动改走 CPU 再试
     async function switchToCpuDelegate() {
       try {
-        const lm = await HandLandmarker.createFromOptions(visionFileset, {
+        const lm = await visionLib.HandLandmarker.createFromOptions(visionFileset, {
           baseOptions: {
             modelAssetPath: `https://cdn.jsdelivr.net/gh/xiehuapeng/christmas-tree@master/vendor/hand_landmarker.task`,
             delegate: 'CPU'
@@ -1191,10 +1196,9 @@
             }
           }
         } else if (desired === 'FOCUS' && STATE.mode === 'FOCUS' && pinchReady) {
-          // 已经在看照片时再捏一次：换成离手最近的另一张（同样等 5 帧确认）
-          const hx = (lm[9].x - 0.5) * 2;
-          const hy = -((lm[9].y - 0.5) * 2);
-          const next = pickNearestPhoto(hx, hy);
+          // 已经在看照片时再捏一次：按顺序换下一张（4→5→6→1→2→3），不再按离手最近跳
+          const nextIdx = STATE.focusIndex >= 0 ? (STATE.focusIndex + 1) % photoParticles.length : -1;
+          const next = nextIdx >= 0 ? photoParticles[nextIdx].mesh : pickNearestPhoto((lm[9].x - 0.5) * 2, -((lm[9].y - 0.5) * 2));
           if (next && next !== STATE.focusTarget) {
             if (next === STATE.focusCandidate) STATE.focusCandidateFrames++;
             else { STATE.focusCandidate = next; STATE.focusCandidateFrames = 1; }
@@ -1297,17 +1301,29 @@
       const dt = clock.getDelta();
 
       if (STATE.mode === 'SCATTER' && STATE.hand.detected) {
-        const targetRotY = STATE.hand.x * Math.PI * 0.9;
-        const targetRotX = STATE.hand.y * Math.PI * 0.25;
-        STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
-        STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
+        // 手移动多少，树就转多少（相对转动）：手停住树就停住；手离开画面树也停住；
+        // 手再伸回来时以新位置为起点，不会把树转回去
+        if (STATE.hand.prevX == null) {
+          STATE.hand.prevX = STATE.hand.x;
+          STATE.hand.prevY = STATE.hand.y;
+        } else {
+          const dx = STATE.hand.x - STATE.hand.prevX;
+          const dy = STATE.hand.y - STATE.hand.prevY;
+          if (Math.abs(dx) > 0.008) STATE.rotation.y += dx * 2.2;
+          if (Math.abs(dy) > 0.008) STATE.rotation.x = THREE.MathUtils.clamp(STATE.rotation.x + dy * 0.8, -0.6, 0.6);
+          STATE.hand.prevX = STATE.hand.x;
+          STATE.hand.prevY = STATE.hand.y;
+        }
       } else {
+        STATE.hand.prevX = null;
+        STATE.hand.prevY = null;
         if (STATE.mode === 'TREE') {
           STATE.rotation.y += 0.3 * dt;
           STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt;
-        } else {
+        } else if (STATE.mode === 'FOCUS') {
           STATE.rotation.y += 0.1 * dt;
         }
+        // SCATTER 且没有手：树停在原地不动，不再自己慢慢转
       }
 
       mainGroup.rotation.y = STATE.rotation.y;
