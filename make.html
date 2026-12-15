@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>做一棵属于你们的圣诞树</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #16233f 0%, #0b1020 55%, #070b16 100%);
+    color: #f5eeda;
+    min-height: 100vh;
+    padding: 28px 18px 40px;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 26px; text-align: center; line-height: 1.35; }
+  .sub { text-align: center; opacity: .75; font-size: 14px; margin: 10px 0 26px; }
+  label { display: block; font-size: 14px; opacity: .85; margin: 18px 0 8px; }
+  input[type="text"], input[type="tel"], textarea {
+    width: 100%; font-size: 16px; padding: 13px 14px; border-radius: 12px;
+    border: 1px solid rgba(212,175,55,.45); background: rgba(255,255,255,.06);
+    color: #fff; outline: none;
+  }
+  input:focus, textarea:focus { border-color: #d4af37; }
+  textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+  .hint { font-size: 12.5px; opacity: .6; margin-top: 6px; line-height: 1.55; }
+  .themes { display: flex; gap: 10px; }
+  .theme-btn {
+    flex: 1; padding: 12px 4px; border-radius: 12px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05);
+    color: #f5eeda; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .theme-btn .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .theme-btn.sel { border-color: #d4af37; background: rgba(212,175,55,.14); font-weight: 600; }
+  .result {
+    margin-top: 28px; padding: 18px 16px; border-radius: 16px;
+    border: 1px solid rgba(212,175,55,.4); background: rgba(255,255,255,.045);
+  }
+  .result h2 { font-size: 16px; margin-bottom: 10px; }
+  #linkbox {
+    width: 100%; font-size: 13px; padding: 11px 12px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.28);
+    color: #ffe9a8; word-break: break-all; line-height: 1.55; min-height: 44px;
+  }
+  .btnrow { display: flex; gap: 10px; margin-top: 14px; }
+  .btn {
+    flex: 1; font-size: 16px; padding: 13px 6px; border-radius: 999px; cursor: pointer;
+    border: none; font-weight: 600;
+  }
+  .btn-main { background: #d4af37; color: #1a1405; }
+  .btn-ghost { background: transparent; color: #f5eeda; border: 1px solid rgba(212,175,55,.6); }
+  .qr { text-align: center; margin-top: 18px; }
+  .qr img { width: 190px; height: 190px; border-radius: 12px; background: #fff; padding: 8px; }
+  .qr .hint { margin-top: 8px; }
+  .photo-note {
+    margin-top: 20px; padding: 14px 16px; border-radius: 14px; font-size: 14px; line-height: 1.65;
+    border: 1px dashed rgba(255,255,255,.25); background: rgba(255,255,255,.03);
+  }
+  .foot { text-align: center; font-size: 12.5px; opacity: .55; margin-top: 24px; line-height: 1.6; }
+  #toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(20px);
+    background: rgba(20,26,44,.95); color: #ffe9a8; border: 1px solid rgba(212,175,55,.55);
+    padding: 10px 20px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none;
+    transition: all .25s ease; z-index: 10; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎄 做一棵属于你们的圣诞树</h1>
+  <p class="sub">填好下面几项，专属链接马上生成<br>对方手机点开就能玩，不用下载 App</p>
+
+  <label for="to">收礼人的名字</label>
+  <input id="to" type="text" maxlength="12" placeholder="如：小美">
+
+  <label for="from">你的署名</label>
+  <input id="from" type="text" maxlength="12" placeholder="如：阿杰">
+
+  <label for="msg">祝福语</label>
+  <textarea id="msg" maxlength="60" placeholder="如：圣诞快乐，愿你每天都开心"></textarea>
+
+  <label>选个配色</label>
+  <div class="themes">
+    <button type="button" class="theme-btn sel" data-theme="gold"><span class="dot" style="background:#d4af37"></span>香槟金</button>
+    <button type="button" class="theme-btn" data-theme="pink"><span class="dot" style="background:#f2a7c3"></span>樱粉</button>
+    <button type="button" class="theme-btn" data-theme="blue"><span class="dot" style="background:#a7c8f2"></span>初雪蓝</button>
+  </div>
+
+  <label for="pwd">打开密码（可选）</label>
+  <input id="pwd" type="tel" inputmode="numeric" maxlength="6" placeholder="4-6 位数字，不设就留空">
+  <p class="hint">设了密码，对方要输对密码才能打开。把密码单独告诉对方，不要和链接发在同一条消息里。</p>
+
+  <div class="result">
+    <h2>你的专属链接</h2>
+    <div id="linkbox"></div>
+    <div class="btnrow">
+      <button type="button" class="btn btn-main" id="copyBtn">复制链接</button>
+      <button type="button" class="btn btn-ghost" id="previewBtn">预览效果</button>
+    </div>
+    <div class="qr">
+      <img id="qrimg" alt="专属链接二维码">
+      <p class="hint">也可以长按保存二维码，发给对方扫码打开</p>
+    </div>
+  </div>
+
+  <div class="photo-note">
+    📸 想把你们的照片挂上树？照片款请私信把照片发给卖家，做好后发你带照片的专属链接。
+  </div>
+
+  <p class="foot">张开手掌散开星海 · 握拳聚回成树 · 捏一下看照片<br>建议在手机浏览器里打开，允许摄像头后就能用手势玩</p>
+</div>
+<div id="toast">链接已复制</div>
+
+<script src="vendor/qrcode.min.js"></script>
+<script>
+(function () {
+  var BASE = 'https://xiehuapeng.github.io/christmas-tree/';
+  var theme = 'gold';
+
+  function pwdHash(s) {
+    var x = 14695981039346656037n;
+    var t = 'christmas-tree:' + s;
+    for (var i = 0; i < t.length; i++) {
+      x ^= BigInt(t.charCodeAt(i));
+      x = (x * 1099511628211n) & 18446744073709551615n;
+    }
+    return x.toString(16).padStart(16, '0');
+  }
+
+  function buildLink() {
+    var to = document.getElementById('to').value.trim();
+    var from = document.getElementById('from').value.trim();
+    var msg = document.getElementById('msg').value.trim();
+    var pwd = document.getElementById('pwd').value.trim();
+    var parts = [];
+    if (to) parts.push('to=' + encodeURIComponent(to));
+    if (from) parts.push('from=' + encodeURIComponent(from));
+    if (msg) parts.push('msg=' + encodeURIComponent(msg));
+    parts.push('theme=' + theme);
+    if (/^\d{4,6}$/.test(pwd)) parts.push('pwd=' + pwdHash(pwd));
+    return BASE + '?' + parts.join('&');
+  }
+
+  var qrTimer = null;
+  function update() {
+    var link = buildLink();
+    document.getElementById('linkbox').textContent = link;
+    clearTimeout(qrTimer);
+    qrTimer = setTimeout(function () {
+      try {
+        var qr = qrcode(0, 'M');
+        qr.addData(link);
+        qr.make();
+        document.getElementById('qrimg').src = qr.createDataURL(6, 12);
+      } catch (e) { /* link too long for QR: copy still works */ }
+    }, 180);
+  }
+
+  ['to', 'from', 'msg', 'pwd'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', update);
+  });
+
+  document.querySelectorAll('.theme-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.theme-btn').forEach(function (b) { b.classList.remove('sel'); });
+      btn.classList.add('sel');
+      theme = btn.getAttribute('data-theme');
+      update();
+    });
+  });
+
+  var toast = document.getElementById('toast');
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    setTimeout(function () { toast.classList.remove('show'); }, 1800);
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var link = buildLink();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = link;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('链接已复制'); }
+      catch (e) { showToast('复制失败，请长按链接手动复制'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function () { showToast('链接已复制'); }, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  document.getElementById('previewBtn').addEventListener('click', function () {
+    window.open(buildLink(), '_blank');
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>

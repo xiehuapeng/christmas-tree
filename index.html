@@ -220,6 +220,20 @@
 </head>
 
 <body>
+<script>
+(function(){
+  var p=new URLSearchParams(location.search).get('pwd');
+  if(!p)return;
+  function h(s){var x=14695981039346656037n;var t='christmas-tree:'+s;for(var i=0;i<t.length;i++){x^=BigInt(t.charCodeAt(i));x=(x*1099511628211n)&18446744073709551615n;}return x.toString(16).padStart(16,'0');}
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:radial-gradient(120% 90% at 50% 0%,#16233f 0%,#0b1020 60%);color:#f5eeda;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,sans-serif;padding:24px;text-align:center';
+  d.innerHTML='<div style="font-size:46px">🎄</div><div style="font-size:19px;font-weight:600">这份圣诞礼物设了密码</div><div style="opacity:.75;font-size:14px">输入送礼人告诉你的密码打开</div><input id="pwdin" type="tel" inputmode="numeric" maxlength="6" placeholder="输入密码" style="font-size:20px;text-align:center;letter-spacing:6px;padding:12px 16px;border-radius:12px;border:1px solid #d4af37;background:rgba(255,255,255,.06);color:#fff;width:210px;outline:none"><button id="pwdbtn" style="font-size:16px;padding:12px 38px;border-radius:999px;border:none;background:#d4af37;color:#1a1405;font-weight:600;cursor:pointer">打开礼物</button><div id="pwderr" style="color:#ff9d9d;font-size:14px;min-height:20px"></div>';
+  document.body.appendChild(d);
+  function tryOpen(){var v=document.getElementById('pwdin').value.trim();if(h(v)===p){d.remove();}else{document.getElementById('pwderr').textContent='密码不对，再试一次';}}
+  document.getElementById('pwdbtn').addEventListener('click',tryOpen);
+  document.getElementById('pwdin').addEventListener('keydown',function(e){if(e.key==='Enter')tryOpen();});
+})();
+</script>
   <div id="loader">
     <div class="spinner"></div>
     <div class="loader-text">Loading Holiday Magic</div>
