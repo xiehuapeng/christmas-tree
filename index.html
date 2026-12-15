@@ -436,6 +436,7 @@
       focusCandidateFrames: 0,
       pinchConsumed: false,
       lastPinchSwitchMs: 0,
+      pinchReleaseSinceMs: 0,
       gestureNote: '手势检测启动中…',
       delegate: ''
     };
@@ -1183,13 +1184,22 @@
 
         // 捏合是“按一下”的动作：一次捏合只切换一次，必须松开（拇指食指分开）
         // 再捏才能再切。否则捏着不动会每 5 帧换一张照片、一直快速轮播。
-        // 松开用 0.08 判断，比捏合的 0.05 宽一点，避免边界抖动反复触发。
-        if (pinchDist >= 0.08) {
+        // 松开判断：拇指食指分开到 0.065 以上算松开；张开手掌/握拳（SCATTER/TREE）
+        // 也算松开；只松开一点点（0.05-0.065）持续 300ms 同样算松开。
+        // 之前只认 0.08，手离摄像头远一点或松得不够开时捏合状态会一直卡住，
+        // 再捏也不换照片，必须散开再聚合才能恢复。
+        const nowMs = performance.now();
+        if (pinchDist >= 0.05) {
+          if (!STATE.pinchReleaseSinceMs) STATE.pinchReleaseSinceMs = nowMs;
+        } else {
+          STATE.pinchReleaseSinceMs = 0;
+        }
+        if (pinchDist >= 0.065 || desired === 'SCATTER' || desired === 'TREE' ||
+            (STATE.pinchReleaseSinceMs && nowMs - STATE.pinchReleaseSinceMs >= 300)) {
           STATE.pinchConsumed = false;
           STATE.focusCandidate = null;
           STATE.focusCandidateFrames = 0;
         }
-        const nowMs = performance.now();
         const pinchReady = !STATE.pinchConsumed && (nowMs - STATE.lastPinchSwitchMs >= 600);
 
         // 迟滞：同一个目标模式连续 5 帧才切换，避免边界抖动
@@ -1216,7 +1226,7 @@
           if (next && next !== STATE.focusTarget) {
             if (next === STATE.focusCandidate) STATE.focusCandidateFrames++;
             else { STATE.focusCandidate = next; STATE.focusCandidateFrames = 1; }
-            if (STATE.focusCandidateFrames >= 5) {
+            if (STATE.focusCandidateFrames >= 3) {
               setMode('FOCUS', next);
               STATE.pinchConsumed = true;
               STATE.lastPinchSwitchMs = nowMs;
