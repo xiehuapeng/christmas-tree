@@ -14,6 +14,7 @@ $mime = @{
   '.jpeg'  = 'image/jpeg'
   '.png'   = 'image/png'
   '.woff2' = 'font/woff2'
+  '.mp3'   = 'audio/mpeg'
   '.txt'   = 'text/plain; charset=utf-8'
 }
 
