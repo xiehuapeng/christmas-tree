@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b23">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://43.108.48.44">
+<title>陪我倒数 · 2027 新年烟花</title>
+<meta name="description" content="有人为你准备了新年的第一场烟花。打开邀请，一起倒数三秒。">
+<link rel="preload" href="night.webp" as="image">
+<link rel="preload" href="../assets/script.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="midnight.css">
+<script type="module" src="midnight.js"></script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="note" viewBox="0 0 24 24"><path d="M9 17V6l12-3v11M9 9l12-3"/><ellipse cx="6" cy="18" rx="3.3" ry="2.7"/><ellipse cx="18" cy="15" rx="3.3" ry="2.7"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path d="M11 3c0 6-2 9-9 10 7 1 9 4 9 9 1-5 3-8 9-9-6-1-8-4-9-10ZM19 1v6m-3-3h6"/></symbol>
+ <symbol id="replay-icon" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .8 7M4 4v6h6"/></symbol>
+ <symbol id="album" viewBox="0 0 24 24"><rect x="3" y="5" width="17" height="15" rx="2"/><circle cx="8" cy="10" r="1.5"/><path d="m4 18 4-4 3 3 4-5 5 6"/></symbol>
+ <symbol id="hand" viewBox="0 0 24 24"><path d="M6 13V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-7a1.6 1.6 0 0 1 3.2 0v7-4a1.6 1.6 0 0 1 3.2 0v8c0 9-9.4 10-13 4L2 13.6c-1.2-2.4 1.1-3.4 2.4-2.1L8 15"/></symbol>
+</svg>
+<div id="back"></div>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="halo"></div>
+<video id="webcam" muted playsinline hidden></video>
+<button id="music" class="round" aria-label="开启音乐" aria-pressed="false"><svg><use href="#note"/></svg></button>
+<a href="./make.html" id="design" hidden>我也要做一张 <span>↗</span></a>
+<main id="letter">
+  <div class="invitation">
+    <p class="eyebrow">跨 年 邀 请 函</p>
+    <h1 class="year">2027</h1>
+    <div class="script" lang="en">Happy New Year</div>
+    <div class="dedication">
+      <p id="name"></p><p id="invite">陪我一起倒数吧</p>
+    </div>
+    <div id="start">
+      <button class="gold" id="unwrap" hidden><svg><use href="#spark"/></svg> 开始倒数</button>
+      <form id="unlock" hidden>
+       <input id="pin" type="password" maxlength="6" pattern="[0-9]{4,6}" inputmode="numeric" autocomplete="off" required placeholder="4 至 6 位数字" aria-label="打开密码">
+       <button class="gold" type="submit">解锁</button>
+      </form>
+      <button id="retry" class="gold" hidden>重新加载</button>
+      <div id="loading" role="status">正在展开邀请函…</div>
+    </div>
+  </div>
+</main>
+<div id="clock" hidden><div class="dial"><div id="number" aria-live="polite"></div></div><div class="eyebrow">和 你 一 起 跨 年</div><button id="skip">跳过倒数</button></div>
+<main id="gift" hidden>
+  <div class="heading"><div class="year">2027</div><div class="script" lang="en">Happy New Year</div></div>
+  <div class="album">
+   <button id="frame" aria-label="放大照片" hidden><img id="photo" alt="贺卡里的照片"><div class="foot"><span>New Year’s Day</span><span id="counter"></span></div></button>
+  </div>
+  <article>
+   <div id="greet-to"></div>
+   <div id="message"></div>
+   <div id="signature"></div>
+  </article>
+  <div class="toolbar">
+    <div id="tip" role="status"></div>
+    <nav aria-label="贺卡操作">
+      <button id="again"><svg><use href="#replay-icon"/></svg>重播</button>
+      <button id="fire"><svg><use href="#spark"/></svg>放烟花</button>
+      <button id="btn-photo"><svg><use href="#album"/></svg><span>下一张</span></button>
+      <button id="camera" aria-pressed="false"><svg><use href="#hand"/></svg><span>开启手势</span></button>
+    </nav>
+  </div>
+</main>
+<dialog id="viewer" aria-label="相册">
+ <button class="round" id="exit" aria-label="关闭照片">×</button>
+ <img id="large" alt="完整照片">
+ <div class="pages"><button id="prev" aria-label="上一张">‹</button><span id="i"></span><button id="next" aria-label="下一张">›</button></div>
+</dialog>
+<div id="notice" hidden role="status"></div>
+</body></html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09172c">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="写一句祝福，挑几张合照，送一场属于你们的 2027 跨年烟花。试玩无需制作码。">
+  <title>陪我倒数 · 制作 2027 跨年烟花贺卡</title>
+  <link rel="stylesheet" href="./make.css">
+  <link rel="preload" href="./night.webp" as="image">
+  <script defer src="../vendor/qrcode.min.js"></script>
+  <script type="module" src="./make.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0">
+  <symbol id="spark" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M16 0Q17 14 29 16Q17 17 16 32Q15 17 3 16Q15 14 16 0"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="pic" viewBox="0 0 28 28"><path d="M24 14v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h9M4 21l6-6a2 2 0 0 1 3 0l3 3 3-3 5 5M22 2v8m-4-4h8"/><circle cx="10" cy="10" r="2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path stroke-width="3" d="M5 12l4 4 10-10"/></symbol>
+  <symbol id="blast" viewBox="0 0 48 48">
+    <g id="ray"><path d="M24 17V9m0-4V3m3 14 2-5"/><circle cx="30" cy="9" r=".8" fill="currentColor" stroke="none"/></g>
+    <use href="#ray" transform="rotate(45 24 24)"/><use href="#ray" transform="rotate(90 24 24)"/>
+    <use href="#ray" transform="rotate(135 24 24)"/><use href="#ray" transform="rotate(180 24 24)"/>
+    <use href="#ray" transform="rotate(225 24 24)"/><use href="#ray" transform="rotate(270 24 24)"/>
+    <use href="#ray" transform="rotate(315 24 24)"/>
+    <path d="M24 20q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Z" fill="currentColor" stroke="none"/>
+  </symbol>
+</svg>
+<main>
+  <section class="scene" aria-label="贺卡预览">
+    <div class="night" aria-hidden="true"></div>
+    <canvas id="fireworks" aria-hidden="true"></canvas>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="art">
+      <div class="year-group">
+        <div class="year">2027</div>
+        <div class="script" lang="en">Happy New Year</div>
+      </div>
+      <figure id="frame" hidden>
+        <img id="cover" alt="第一张照片">
+        <figcaption>01 / 01</figcaption>
+      </figure>
+    </div>
+    <div class="wish">
+      <div id="greetTo" dir="auto"></div>
+      <div id="greetMsg" dir="auto"></div>
+      <div id="greetFrom" dir="auto"></div>
+    </div>
+    <button type="button" id="previewBtn" class="play" disabled><svg><use href="#play"/></svg>试玩倒数</button>
+  </section>
+
+  <section class="letter" aria-label="编辑贺卡">
+    <header>
+      <div>
+        <h1>写一张跨年贺卡</h1>
+        <p>倒数 3 秒，在烟花里看见我们的合照。</p>
+      </div>
+      <svg class="stamp" aria-hidden="true"><use href="#blast"/></svg>
+    </header>
+    <fieldset id="editor" disabled>
+      <legend class="sr">定制内容</legend>
+      <div class="photoHeading"><span>烟花里的照片</span><small id="total">可选 · 最多 12 张</small></div>
+      <div class="album">
+        <div id="thumbs"></div>
+        <button type="button" id="uploadBox" aria-label="选照片"><svg><use href="#pic"/></svg><span>选照片<small>试玩不上传 · 分享照片需制作码</small></span></button>
+        <input type="file" accept="image/*" multiple hidden id="fileInput">
+      </div>
+      <div class="photo-tip" id="photoTip"><small>不选照片，只送烟花和祝福</small><a id="demo" href="./?demo=1" target="_blank" rel="noopener noreferrer">看合照示例<svg><use href="#next"/></svg></a></div>
+      <div id="photoTools" hidden>
+        <div class="tools" role="group" aria-label="编辑所选照片">
+          <button id="left" aria-label="向左移动"><svg><use href="#next"/></svg></button>
+          <button id="right" aria-label="向右移动"><svg><use href="#next"/></svg></button>
+          <button id="first">设为首张</button>
+          <button id="crop">裁剪</button>
+          <button id="undo" hidden>还原</button>
+          <button id="remove">移除</button>
+        </div>
+        <p class="hint" id="progress" role="status"></p>
+      </div>
+      <div class="names">
+        <label>送给<input type="text" id="to" maxlength="12" placeholder="收礼人" autocomplete="off" dir="auto"></label>
+        <label>署名<input type="text" id="from" maxlength="12" placeholder="你的名字" autocomplete="off" dir="auto"></label>
+      </div>
+      <label for="msg">新年留言<span id="count">0 / 60</span></label>
+      <textarea id="msg" rows="2" maxlength="60" placeholder="新年的第一场烟花，想和你一起看。" dir="auto"></textarea>
+      <div class="suggestions" role="group" aria-label="选一句祝福，可继续修改">
+        <span>写给</span>
+        <button type="button" data-wish="新的一年，想跟你再散很多次步，哪怕只是下楼买瓶牛奶。">恋人</button>
+        <button type="button" data-wish="今年的第一顿火锅，还坐老位置吧。新年快乐，老朋友！">朋友</button>
+        <button type="button" data-wish="新年快乐！今年想多回几趟家，坐下来，慢慢吃完一顿饭。">家人</button>
+        <button type="button" data-wish="新的一年，记得给忙了一天的自己，留点时间看看晚霞。">自己</button>
+      </div>
+      <button type="button" id="restoreText" hidden>换回我写的那句</button>
+      <div class="themes" role="group" aria-label="烟花颜色">
+        <span>烟花</span>
+        <button type="button" class="theme-btn" data-theme="gold" aria-pressed="true"><i><svg><use href="#check"/></svg></i>香槟金</button>
+        <button type="button" class="theme-btn" data-theme="pink" aria-pressed="false"><i><svg><use href="#check"/></svg></i>蔷薇粉</button>
+        <button type="button" class="theme-btn" data-theme="blue" aria-pressed="false"><i><svg><use href="#check"/></svg></i>冰晶蓝</button>
+      </div>
+      <details id="security">
+        <summary><svg><use href="#lock"/></svg>设置打开密码<span id="pwdState">可选</span><svg class="chev"><use href="#next"/></svg></summary>
+        <input id="pwd" type="tel" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,6}" aria-label="打开密码" aria-describedby="pwdError" placeholder="4–6 位数字，留空不设密码">
+        <p id="pwdError" class="error" hidden>请输入 4–6 位数字，或清空密码。</p>
+        <p class="hint">打开贺卡时会验证密码，请把密码单独告诉对方。</p>
+      </details>
+      <div id="codeRow" hidden>
+        <label for="code">照片制作码<small>试玩不用填</small></label>
+        <input id="code" type="text" maxlength="20" placeholder="填入下单后收到的制作码" autocomplete="off" spellcheck="false">
+      </div>
+    </fieldset>
+    <div class="actions submit">
+      <button type="button" id="try" disabled><svg><use href="#play"/></svg>试玩</button>
+      <button type="button" class="primary" id="generateBtn" disabled><svg><use href="#mail"/></svg><span>生成贺卡</span></button>
+    </div>
+    <p class="hint" id="notice">不放照片、不设密码的贺卡没有到期时间。</p>
+    <p class="error" id="feedback" role="status">编辑器加载中…</p>
+    <div class="result" id="result" hidden>
+      <h2 tabindex="-1" id="resultTitle">跨年贺卡做好啦</h2>
+      <p id="photoNote" class="hint"></p>
+      <div id="linkbox" tabindex="0" aria-label="贺卡链接"></div>
+      <div class="actions">
+        <button id="copyBtn" class="primary" disabled>复制链接</button>
+        <button id="shareBtn" hidden>分享</button>
+      </div>
+      <img id="qrimg" alt="贺卡二维码" hidden>
+      <p id="qrHint" class="hint" role="status"></p>
+    </div>
+  </section>
+</main>
+<dialog id="cropper" aria-labelledby="cropTitle">
+  <h2 id="cropTitle">裁剪照片</h2>
+  <p class="hint">拖动照片调整位置，用滑杆缩放。</p>
+  <div class="cropStage"><canvas id="cropCanvas" width="800" height="800"></canvas></div>
+  <div class="ratios" role="group" aria-label="裁剪比例">
+    <button data-ratio="1" aria-pressed="true">方形</button><button data-ratio=".75">竖版</button><button data-ratio="1.333333">横版</button><button data-ratio="0">原比例</button>
+  </div>
+  <div class="zoom"><span>−</span><input id="zoom" type="range" min="1" max="4" step=".01" value="1" aria-label="照片缩放"><span>＋</span></div>
+  <div class="actions"><button id="cancelCrop">取消</button><button id="applyCrop" class="primary">使用裁剪</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
